@@ -11,6 +11,13 @@ function formatDate(date: string) {
   });
 }
 
+function formatIsoDate(date: string) {
+  const [, monthName, day, year] = date.match(/^(\w+)\s+(\d{1,2}),\s+(\d{4})$/) ?? [];
+  const month = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"].indexOf(monthName) + 1;
+
+  return `${year}-${String(month).padStart(2, "0")}-${day?.padStart(2, "0")}`;
+}
+
 /**
  * Simple post card: rounded cover, "date, N min read", bold title. On hover the
  * card scales up slightly and a dark ring appears around the cover (the image
@@ -52,5 +59,31 @@ export function PostGrid({ posts }: { posts: Post[] }) {
         <PostCard key={post.slug} post={post} />
       ))}
     </div>
+  );
+}
+
+/** Homepage version: a concise index that gives more room to the writing itself. */
+export function PostList({ posts }: { posts: Post[] }) {
+  return (
+    <ul className='max-w-4xl'>
+      {posts.map((post) => (
+        <li key={post.slug}>
+          <Link
+            href={`/blog/${post.slug}`}
+            className='group grid gap-3 py-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-secondary sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-10 sm:py-7'
+          >
+            <div>
+              <h3 className='text-xl font-semibold tracking-[-0.025em] text-lighter-gray transition-colors group-hover:text-secondary sm:text-2xl'>
+                {post.title}
+              </h3>
+              <p className='mt-2 max-w-3xl text-base leading-7 text-gray sm:text-lg'>{post.description}</p>
+            </div>
+            <time className='text-sm text-gray sm:pt-1' dateTime={new Date(post.date).toISOString()}>
+              {formatIsoDate(post.date)}
+            </time>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

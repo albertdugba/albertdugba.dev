@@ -14,11 +14,8 @@ export const Hero = () => {
     >
       <div className='relative z-10'>
         <div className='relative'>
-          <p className='font-mono text-xs uppercase tracking-[0.14em] text-gray'>
-            Software Engineer
-          </p>
           <h1
-            className={`${overpass.className} mt-5 text-[min(2.15rem,calc((100vw-2.5rem)/10))] sm:text-[clamp(2.15rem,5.2vw,4.1rem)] leading-[1.05] tracking-[-0.03em] text-secondary`}
+            className={`${overpass.className} text-[min(2.15rem,calc((100vw-2.5rem)/10))] sm:text-[clamp(2.15rem,5.2vw,4.1rem)] leading-[1.05] tracking-[-0.03em] text-secondary`}
           >
             {/* Fixed breaks keep the headline at three lines on every screen. */}
             <span className='block'>Turning complex</span>
@@ -33,7 +30,7 @@ export const Hero = () => {
 
         <div className='mt-10 space-y-7 text-base leading-7 text-article-color sm:text-lg sm:leading-8'>
           <p>
-            I&apos;m Albert Dugba, a Ghanaian 🇬🇭 software engineer based in the UK. Presently, I&apos;m a Product
+            I&apos;m a Ghanaian software engineer based in the UK. Presently, I&apos;m a Product
             Engineer at{" "}
             <CompanyLink href='https://www.deciphex.com/'>Deciphex</CompanyLink>
             , where I build interfaces and internal tools for a digital
