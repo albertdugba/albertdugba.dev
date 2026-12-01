@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Overpass } from "next/font/google";
-import { ProjectGrid } from "~/components/projects/project-card";
+import { ProjectTabs } from "~/components/projects/project-tabs";
 
 const overpass = Overpass({ subsets: ["latin"] });
 
@@ -23,7 +23,7 @@ export default function ProjectsPage() {
         </p>
       </header>
 
-      <ProjectGrid />
+      <ProjectTabs />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PostGrid } from "~/components/posts/post-card";
+import { PostList } from "~/components/posts/post-card";
 import type { Post } from "~/types";
 
 export function RecentArticles({ posts }: { posts: (Post | null)[] }) {
@@ -12,7 +12,7 @@ export function RecentArticles({ posts }: { posts: (Post | null)[] }) {
       id='writing'
       className='mx-auto mt-24 w-full max-w-5xl scroll-mt-8 sm:mt-32'
     >
-      <div className='mb-10 flex items-baseline justify-between gap-5'>
+      <div className='mb-6 flex items-baseline justify-between gap-5'>
         <h2 className='text-xl font-bold tracking-[-0.035em] text-lighter-gray sm:text-2xl'>
           Writing
         </h2>
@@ -20,10 +20,10 @@ export function RecentArticles({ posts }: { posts: (Post | null)[] }) {
           href='/blog'
           className='text-sm font-medium text-gray transition-colors hover:text-secondary'
         >
-          View all
+          All posts
         </Link>
       </div>
-      <PostGrid posts={validPosts} />
+      <PostList posts={validPosts} />
     </section>
   );
 }
