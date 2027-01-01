@@ -165,12 +165,13 @@ function PracticeList({ practices, offset }: { practices: Practice[]; offset: nu
   ));
 }
 
+/** Opens a paragraph, so it has no wrapper of its own. */
 export function PracticeSentence() {
   return (
-    <p id='practice'>
-      Most of my work is in <PracticeList practices={PRACTICES} offset={0} />. I also build{" "}
-      <PracticeList practices={[BACKEND]} offset={PRACTICES.length} /> and the{" "}
+    <>
+      Most of my work is in <PracticeList practices={PRACTICES} offset={0} />, but it rarely stops
+      there. I also build <PracticeList practices={[BACKEND]} offset={PRACTICES.length} /> and the{" "}
       <PracticeList practices={[INFRA]} offset={PRACTICES.length + 1} /> to run them.
-    </p>
+    </>
   );
 }

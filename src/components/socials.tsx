@@ -1,11 +1,10 @@
-import { FaGithub, FaLinkedinIn, FaMedium, FaXTwitter } from "react-icons/fa6";
+import { FaGithub, FaLinkedinIn, FaXTwitter } from "react-icons/fa6";
 import { DashedRing } from "./layout/lines";
 
 const SOCIAL_LINKS = [
   { icon: FaLinkedinIn, href: "https://linkedin.com/in/albertdugba", label: "LinkedIn" },
   { icon: FaGithub, href: "https://github.com/albertdugba", label: "GitHub" },
   { icon: FaXTwitter, href: "https://twitter.com/albertdugba__", label: "X" },
-  { icon: FaMedium, href: "https://medium.com/@albert.dugba", label: "Medium" },
 ];
 
 /** Social links in dashed rings. `size="lg"` for the hero, default for the footer. */
