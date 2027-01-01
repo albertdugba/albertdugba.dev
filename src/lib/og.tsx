@@ -24,14 +24,11 @@ export async function ogFonts() {
   ];
 }
 
-/** "[albert dugba]" wordmark, same weights as the site header. */
-export function OgWordmark({ size = 34 }: { size?: number }) {
+/** Plain name, as in the site header. */
+export function OgWordmark() {
   return (
-    <div style={{ display: "flex", alignItems: "baseline", fontSize: size, letterSpacing: "-0.035em", color: INK }}>
-      <span style={{ color: GRAY, fontWeight: 400 }}>[</span>
-      <span style={{ fontWeight: 900, padding: "0 0.14em" }}>albert</span>
-      <span style={{ fontWeight: 400 }}>dugba</span>
-      <span style={{ color: GRAY, fontWeight: 400 }}>]</span>
+    <div style={{ display: "flex", fontSize: 38, fontWeight: 900, letterSpacing: "-0.03em", color: INK }}>
+      Albert Dugba
     </div>
   );
 }

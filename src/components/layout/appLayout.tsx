@@ -13,11 +13,11 @@ export const AppLayout = ({ children }: AppLayoutProps) => {
         <div className='w-full'>
           <Header />
         </div>
-        <div className='mx-auto flex w-full max-w-6xl flex-1 flex-col px-5 lg:px-10'>
+        <div className='mx-auto flex w-full max-w-[69rem] flex-1 flex-col px-5 lg:px-10'>
           {children}
         </div>
         <footer id='footer' className='relative mt-auto w-full'>
-          <div className='relative z-10 mx-auto max-w-6xl px-5 py-12 sm:py-16 lg:px-10'>
+          <div className='relative z-10 mx-auto max-w-[69rem] px-5 py-12 sm:py-16 lg:px-10'>
             <div
               aria-hidden='true'
               className='mb-10 h-px bg-gradient-to-r from-transparent via-light-gray to-transparent sm:mb-12'
