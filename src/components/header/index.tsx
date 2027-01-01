@@ -8,14 +8,14 @@ export function Header() {
 
   return (
     <header className='w-full'>
-      <div className='mx-auto max-w-6xl px-5 lg:px-10'>
+      <div className='mx-auto max-w-[69rem] px-5 lg:px-10'>
         <nav className='flex items-center gap-6 h-20 py-12'>
           <Link
             href='/'
             aria-label='Albert Dugba, home'
             className='relative z-20'
           >
-            <Wordmark className='text-[calc(1.05rem+2px)] sm:text-[22px]' />
+            <Wordmark className='text-xl max-[350px]:text-[0.9rem] sm:text-2xl' />
           </Link>
 
           <ul className='relative z-20 ml-auto flex items-center gap-5 text-sm sm:gap-7'>

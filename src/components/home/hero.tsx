@@ -49,21 +49,21 @@ export const Hero = () => {
               Origo Health
             </CompanyLink>
             , building products that help patients find care and book
-            medical appointments, and then at{" "}
+            medical appointments. After that, I joined{" "}
             <CompanyLink href='https://www.montech.io/'>
               Montech Studios
             </CompanyLink>
-            , shipping products across web3, fintech, and edtech.
+            , where I built all kinds of applications for clients, from MVPs
+            to full products, across web3, fintech, and edtech.
           </p>
 
           <p>
-            I work across the whole product, from the interface to the APIs, CI
-            pipelines, and infrastructure behind it. I care about software
-            that&apos;s fast, reliable, and easy for the next engineer to pick
-            up.
+            <PracticeSentence /> What connects it all is taking something
+            complicated and making it easy to use. I do my best work where
+            product thinking, technical architecture, and developer experience
+            meet, and I care about software that&apos;s fast, reliable, and easy
+            for the next engineer to pick up.
           </p>
-
-          <PracticeSentence />
 
           <p>
             I&apos;m currently doing a deep dive into AI engineering. I&apos;m

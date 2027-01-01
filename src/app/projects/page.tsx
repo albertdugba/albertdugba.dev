@@ -19,7 +19,7 @@ export default function ProjectsPage() {
           Work
         </h1>
         <p className='mt-5 text-lg leading-8 text-article-color'>
-          Products I&apos;m building and shipping.
+          Things I&apos;ve built.
         </p>
       </header>
 
