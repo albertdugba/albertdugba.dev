@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion, useInView, useReducedMotion } from "framer-motion";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   cloudinaryLoader,
@@ -12,6 +12,9 @@ import {
 } from "./photos";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+/** Leaves quickly and settles softly, for the photo flying back to its tile. */
+const EASE_RETURN = [0.32, 0.72, 0, 1] as const;
+const TILE_RADIUS = 8;
 /** Grid tile `sizes`; the lightbox reuses it to show the already-cached image instantly. */
 const TILE_SIZES = "(min-width: 1024px) 22rem, 50vw";
 
@@ -20,7 +23,6 @@ const loaderFor = (photo: Photo) =>
 const previewFor = (photo: Photo) =>
   photo.preview ??
   (isPicsum(photo.src) ? picsumLoader({ src: photo.src, width: 32 }) : undefined);
-const layoutIdFor = (photo: Photo) => `photo-${photo.src}`;
 
 /** 3 columns, or 2 when the gallery is narrower than 720px. */
 function useColumnCount(ref: React.RefObject<HTMLElement>) {
@@ -59,22 +61,16 @@ function toColumns(photos: Photo[], count: number) {
 }
 
 /**
- * Masonry gallery. Tiles rise in as they scroll into view; opening one morphs
- * it into the lightbox, where ← / → crossfade and Esc closes.
- * All motion respects prefers-reduced-motion.
+ * Masonry gallery. Tiles rise in as they scroll into view. Opening one grows it
+ * into the lightbox, and closing flies whichever photo is showing back to its
+ * own tile. That tile stays hidden meanwhile, so there is only ever one copy.
  */
 export function PhotoGallery({ photos }: { photos: Photo[] }) {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
-  const [originIndex, setOriginIndex] = useState<number | null>(null);
-  // The tile animating back from the lightbox is raised above the overlay
-  // until it lands, otherwise the shrink happens hidden underneath it.
-  const [returningIndex, setReturningIndex] = useState<number | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (returningIndex === null) return;
-    const timer = window.setTimeout(() => setReturningIndex(null), 900);
-    return () => window.clearTimeout(timer);
-  }, [returningIndex]);
+  const tiles = useRef(new Map<number, HTMLElement>());
+  const getTile = useCallback((index: number) => tiles.current.get(index) ?? null, []);
+  const onClosed = useCallback(() => setOpenIndex(null), []);
   const columnCount = useColumnCount(gridRef);
   const columns = toColumns(photos, columnCount);
 
@@ -93,33 +89,21 @@ export function PhotoGallery({ photos }: { photos: Photo[] }) {
                 photo={photo}
                 delay={c * 0.08}
                 priority={row === 0}
-                elevated={returningIndex === index}
-                onReturned={() => setReturningIndex((i) => (i === index ? null : i))}
-                onOpen={() => {
-                  setOriginIndex(index);
-                  setOpenIndex(index);
+                active={openIndex === index}
+                tileRef={(el) => {
+                  if (el) tiles.current.set(index, el);
+                  else tiles.current.delete(index);
                 }}
+                onOpen={() => setOpenIndex(index)}
               />
             ))}
           </div>
         ))}
       </div>
 
-      <AnimatePresence>
-        {openIndex !== null && (
-          <Lightbox
-            key='lightbox'
-            photos={photos}
-            index={openIndex}
-            originIndex={originIndex}
-            onChange={setOpenIndex}
-            onClose={() => {
-              if (openIndex === originIndex) setReturningIndex(originIndex);
-              setOpenIndex(null);
-            }}
-          />
-        )}
-      </AnimatePresence>
+      {openIndex !== null && (
+        <Lightbox photos={photos} index={openIndex} getTile={getTile} onChange={setOpenIndex} onClosed={onClosed} />
+      )}
     </MotionConfig>
   );
 }
@@ -128,37 +112,49 @@ function PhotoTile({
   photo,
   delay,
   priority,
-  elevated,
-  onReturned,
+  active,
+  tileRef,
   onOpen,
 }: {
   photo: Photo;
   delay: number;
   priority: boolean;
-  elevated: boolean;
-  onReturned: () => void;
+  /** Showing in the lightbox, so hidden here. */
+  active: boolean;
+  tileRef: (el: HTMLElement | null) => void;
   onOpen: () => void;
 }) {
   const [loaded, setLoaded] = useState(false);
   const preview = previewFor(photo);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const inView = useInView(buttonRef, { once: true, margin: "0px 0px -8% 0px" });
+  // A tile reached with ← / → may not have risen in yet. Settle it at once, so
+  // the photo has a finished tile to return to.
+  const [visited, setVisited] = useState(false);
+  useEffect(() => {
+    if (active) setVisited(true);
+  }, [active]);
 
   return (
     <motion.button
+      ref={buttonRef}
       type='button'
       onClick={onOpen}
       aria-label={`Open ${photo.alt}`}
       initial={{ opacity: 0, y: 28 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: "0px 0px -8% 0px" }}
-      transition={{ duration: 0.7, ease: EASE, delay }}
+      animate={inView || visited ? { opacity: 1, y: 0 } : undefined}
+      transition={visited ? { duration: 0 } : { duration: 0.7, ease: EASE, delay }}
       className='group relative block w-full cursor-zoom-in focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary'
-      style={{ zIndex: elevated ? 60 : undefined }}
+      style={{ outline: active ? "none" : undefined }}
     >
-      <motion.div
-        layoutId={layoutIdFor(photo)}
-        onLayoutAnimationComplete={onReturned}
+      <div
+        ref={tileRef}
         className='relative overflow-hidden bg-lightest-gray'
-        style={{ aspectRatio: `${photo.width} / ${photo.height}`, borderRadius: 8 }}
+        style={{
+          aspectRatio: `${photo.width} / ${photo.height}`,
+          borderRadius: TILE_RADIUS,
+          visibility: active ? "hidden" : undefined,
+        }}
       >
         {preview && (
           <div
@@ -179,7 +175,7 @@ function PhotoTile({
             loaded ? "opacity-100" : "opacity-0"
           }`}
         />
-      </motion.div>
+      </div>
     </motion.button>
   );
 }
@@ -187,29 +183,69 @@ function PhotoTile({
 function Lightbox({
   photos,
   index,
-  originIndex,
+  getTile,
   onChange,
-  onClose,
+  onClosed,
 }: {
   photos: Photo[];
   index: number;
-  originIndex: number | null;
+  getTile: (index: number) => HTMLElement | null;
   onChange: (index: number) => void;
-  onClose: () => void;
+  /** Called once the photo is back in its tile. */
+  onClosed: () => void;
 }) {
   const photo = photos[index];
   const stageRef = useRef<HTMLDivElement>(null);
-  const stage = useElementSize(stageRef);
+  const stage = useElementBox(stageRef);
   const fitted = fit(photo, stage);
-  const isOrigin = index === originIndex;
+  const reduceMotion = useReducedMotion();
+  const [openedIndex] = useState(index);
+  const [hasMoved, setHasMoved] = useState(false);
+  const isClosing = useRef(false);
 
+  /** Where the photo sits when it exactly covers its tile. */
+  const atTile = () => {
+    const box = getTile(index)?.getBoundingClientRect();
+    if (reduceMotion || !box || !stage || !fitted) return { opacity: 0 };
+    const scale = box.width / fitted.width;
+    return {
+      opacity: 1,
+      x: box.left + box.width / 2 - (stage.left + stage.width / 2),
+      y: box.top + box.height / 2 - (stage.top + stage.height / 2),
+      scale,
+      borderRadius: TILE_RADIUS / scale,
+    };
+  };
+  const [closing, setClosing] = useState<ReturnType<typeof atTile> | null>(null);
+
+  const onClose = () => {
+    if (isClosing.current) return;
+    isClosing.current = true;
+    // After ← / → the tile can be off screen. Bring it back while the backdrop
+    // still covers the page.
+    const tile = getTile(index);
+    const box = tile?.getBoundingClientRect();
+    if (box && (box.bottom <= 0 || box.top >= window.innerHeight)) {
+      tile?.scrollIntoView({ block: "center", behavior: "instant" });
+    }
+    setClosing(atTile());
+  };
+
+  const move = useCallback(
+    (to: number) => {
+      if (isClosing.current) return;
+      setHasMoved(true);
+      onChange(to);
+    },
+    [onChange],
+  );
   const prev = useCallback(
-    () => onChange((index - 1 + photos.length) % photos.length),
-    [index, onChange, photos.length],
+    () => move((index - 1 + photos.length) % photos.length),
+    [index, move, photos.length],
   );
   const next = useCallback(
-    () => onChange((index + 1) % photos.length),
-    [index, onChange, photos.length],
+    () => move((index + 1) % photos.length),
+    [index, move, photos.length],
   );
 
   useEffect(() => {
@@ -218,14 +254,29 @@ function Lightbox({
       if (e.key === "ArrowLeft") prev();
       if (e.key === "ArrowRight") next();
     };
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  // Lock scrolling without the page shifting where scrollbars take up space.
+  useLayoutEffect(() => {
+    const { style } = document.body;
+    const { overflow, paddingRight } = style;
+    const scrollbar = window.innerWidth - document.documentElement.clientWidth;
+    style.overflow = "hidden";
+    if (scrollbar > 0) style.paddingRight = `${scrollbar}px`;
     return () => {
-      document.body.style.overflow = overflow;
-      window.removeEventListener("keydown", onKey);
+      style.overflow = overflow;
+      style.paddingRight = paddingRight;
     };
-  }, [onClose, prev, next]);
+  }, []);
+
+  // Counter, arrows and caption get out of the way before the photo lands.
+  const controls = {
+    initial: { opacity: 0 },
+    animate: { opacity: closing ? 0 : 1 },
+    transition: { duration: closing ? 0.12 : 0.3, ease: EASE },
+  };
 
   const neighbours = [
     photos[(index + 1) % photos.length],
@@ -233,18 +284,22 @@ function Lightbox({
   ];
 
   return (
-    <motion.div
+    <div
       role='dialog'
       aria-modal='true'
       aria-label={photo.alt}
       onClick={onClose}
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.35, ease: EASE }}
-      className='fixed inset-0 z-50 flex flex-col bg-[rgba(10,10,10,0.94)] text-white'
+      className='fixed inset-0 z-50 flex flex-col text-white'
     >
-      <div className='flex items-center justify-between px-5 py-4 font-mono text-xs'>
+      <motion.div
+        aria-hidden='true'
+        initial={{ opacity: 0 }}
+        animate={{ opacity: closing ? 0 : 1 }}
+        transition={{ duration: closing ? 0.3 : 0.35, ease: closing ? "easeOut" : EASE }}
+        className='absolute inset-0 bg-[rgba(10,10,10,0.94)]'
+      />
+
+      <motion.div {...controls} className='relative flex items-center justify-between px-5 py-4 font-mono text-xs'>
         <span className='text-[var(--lemonAccent)]'>
           {String(index + 1).padStart(2, "0")} / {String(photos.length).padStart(2, "0")}
         </span>
@@ -255,24 +310,26 @@ function Lightbox({
         >
           Close
         </button>
-      </div>
+      </motion.div>
 
       <div className='relative min-h-0 flex-1'>
         <div ref={stageRef} className='absolute inset-x-4 inset-y-0 grid place-items-center sm:inset-x-20'>
           {fitted && (
-            <AnimatePresence initial={false}>
+            <AnimatePresence>
               <motion.div
                 key={photo.src}
-                layoutId={isOrigin ? layoutIdFor(photo) : undefined}
-                initial={isOrigin ? undefined : { opacity: 0, scale: 0.985 }}
-                animate={{ opacity: 1, scale: 1 }}
-                // The origin photo hands off to its grid tile on close; fading
-                // it out as well makes it vanish mid-flight.
-                exit={isOrigin ? undefined : { opacity: 0 }}
-                transition={{ duration: 0.45, ease: EASE }}
+                initial={index === openedIndex && !hasMoved ? atTile() : { opacity: 0, scale: 0.985 }}
+                animate={closing ?? { opacity: 1, x: 0, y: 0, scale: 1, borderRadius: 6 }}
+                exit={{ opacity: 0 }}
+                transition={closing ? { duration: 0.36, ease: EASE_RETURN } : { duration: 0.45, ease: EASE }}
+                onAnimationComplete={(finished) => {
+                  // Closing mid-open also ends the opening animation, so check
+                  // it's the flight back that finished.
+                  if (closing && finished === closing) onClosed();
+                }}
                 onClick={(e) => e.stopPropagation()}
                 className='relative overflow-hidden bg-lightest-gray [grid-area:1/1]'
-                style={{ width: fitted.width, height: fitted.height, borderRadius: 6 }}
+                style={{ width: fitted.width, height: fitted.height }}
               >
                 <LightboxImage photo={photo} />
               </motion.div>
@@ -280,13 +337,15 @@ function Lightbox({
           )}
         </div>
 
-        <LightboxArrow direction='prev' onClick={prev} />
-        <LightboxArrow direction='next' onClick={next} />
+        <motion.div {...controls}>
+          <LightboxArrow direction='prev' onClick={prev} />
+          <LightboxArrow direction='next' onClick={next} />
+        </motion.div>
       </div>
 
-      <p className='px-5 py-4 text-center text-xs opacity-60'>
+      <motion.p {...controls} className='relative px-5 py-4 text-center text-xs text-[rgba(255,255,255,0.6)]'>
         {photo.credit ? `Photo by ${photo.credit} on Unsplash` : photo.alt}
-      </p>
+      </motion.p>
 
       {/* Warm the cache for the neighbours so ← / → feel instant. */}
       <div aria-hidden='true' className='pointer-events-none fixed size-px overflow-hidden opacity-0'>
@@ -305,7 +364,7 @@ function Lightbox({
           )),
         )}
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -368,22 +427,26 @@ function LightboxArrow({
 }
 
 type Size = { width: number; height: number };
+type Box = Size & { left: number; top: number };
 
 /** Measures before first paint so the open animation starts at the right size. */
-function useElementSize(ref: React.RefObject<HTMLElement>) {
-  const [size, setSize] = useState<Size | null>(null);
+function useElementBox(ref: React.RefObject<HTMLElement>) {
+  const [box, setBox] = useState<Box | null>(null);
 
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const measure = () => setSize({ width: el.clientWidth, height: el.clientHeight });
+    const measure = () => {
+      const { left, top, width, height } = el.getBoundingClientRect();
+      setBox({ left, top, width, height });
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
   }, [ref]);
 
-  return size;
+  return box;
 }
 
 /** Largest box with the photo's aspect ratio that fits inside the stage. */

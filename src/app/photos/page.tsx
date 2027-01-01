@@ -15,7 +15,7 @@ export default async function PhotosPage() {
   const photos = await getPhotos();
 
   return (
-    <div className='mx-auto w-full max-w-6xl pb-24 pt-20 sm:pt-28'>
+    <div className='mx-auto w-full max-w-5xl pb-24 pt-20 sm:pt-28'>
       <header className='mb-14 max-w-[40rem] sm:mb-16'>
         <h1
           className={`${overpass.className} text-[clamp(2.75rem,6vw,4.5rem)] leading-none tracking-[-0.03em] text-secondary`}
